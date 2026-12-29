@@ -124,13 +124,31 @@ export function firstDayOfYear(ddMmYy: string): string {
   return `01/01/${yy}`
 }
 
-/** Date range preset identifier used across EventSelector, Players, DeckDetail */
-export type DatePreset = 'all' | '2weeks' | 'month' | '2months' | '6months' | 'thisYear' | 'lastEvent'
+/** Distinct years (4 digits, newest first) of a list of DD/MM/YY dates; unusable dates are skipped */
+export function yearsFromDates(dates: string[]): number[] {
+  const years = new Set<number>()
+  for (const date of dates) {
+    const key = dateSortKey(date)
+    if (/^\d{6}$/.test(key)) years.add(2000 + Number(key.slice(0, 2)))
+  }
+  return [...years].sort((a, b) => b - a)
+}
+
+/** The year a DD/MM/YY range covers when it is exactly 1 January to 31 December, else null */
+export function yearFromDateRange(from: string | null, to: string | null): number | null {
+  if (!from?.startsWith('01/01/') || !to?.startsWith('31/12/')) return null
+  const [year] = yearsFromDates([from])
+  return year !== undefined && year === yearsFromDates([to])[0] ? year : null
+}
+
+/** Date range preset identifier used across EventSelector, Players, PlayerDetail, DeckDetail */
+export type DatePreset = 'all' | '2weeks' | 'month' | '2months' | '6months' | 'thisYear' | 'lastEvent' | `year:${number}`
 
 /**
  * Return dateFrom/dateTo (DD/MM/YY) for a preset. Use for date-range filters and event filtering.
  * - all: null, null
  * - lastEvent: lastEventDate, lastEventDate (when lastEventDate is set)
+ * - year:YYYY: 1 January to 31 December of that year
  * - others: from = computed from maxDate, to = maxDate
  */
 export function getDateRangeFromPreset(
@@ -143,6 +161,10 @@ export function getDateRangeFromPreset(
   }
   if (preset === 'lastEvent' && lastEventDate) {
     return { dateFrom: lastEventDate, dateTo: lastEventDate }
+  }
+  if (preset.startsWith('year:')) {
+    const yy = preset.slice(-2)
+    return { dateFrom: `01/01/${yy}`, dateTo: `31/12/${yy}` }
   }
   const dateTo = maxDate
   const dateFrom =

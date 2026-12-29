@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { dateMinusDays, dateSortKey, dateInRange, firstDayOfYear, getDateRangeFromPreset, getErrorMessage, pluralizeType, reportError } from './utils'
+import { dateMinusDays, dateSortKey, dateInRange, firstDayOfYear, getDateRangeFromPreset, getErrorMessage, pluralizeType, reportError, yearFromDateRange, yearsFromDates } from './utils'
 
 describe('getErrorMessage', () => {
   const genericMessage = 'There was an issue with the application, please refresh the page'
@@ -102,6 +102,26 @@ describe('getDateRangeFromPreset', () => {
   it('computes from/to for presets', () => {
     expect(getDateRangeFromPreset('15/06/26', null, 'thisYear')).toEqual({ dateFrom: '01/01/26', dateTo: '15/06/26' })
     expect(getDateRangeFromPreset('15/06/26', null, '2weeks')).toEqual({ dateFrom: '01/06/26', dateTo: '15/06/26' })
+  })
+  it('covers the whole calendar year for a year preset', () => {
+    expect(getDateRangeFromPreset('15/06/26', null, 'year:2024')).toEqual({ dateFrom: '01/01/24', dateTo: '31/12/24' })
+    expect(getDateRangeFromPreset('15/06/26', null, 'year:2026')).toEqual({ dateFrom: '01/01/26', dateTo: '31/12/26' })
+  })
+})
+
+describe('yearsFromDates', () => {
+  it('lists each year once, newest first, skipping unusable dates', () => {
+    expect(yearsFromDates(['10/03/24', '01/01/26', '', '31/12/24', 'unknown', '05/05/2023'])).toEqual([2026, 2024, 2023])
+    expect(yearsFromDates([])).toEqual([])
+  })
+})
+
+describe('yearFromDateRange', () => {
+  it('returns the year only when the range is exactly one calendar year', () => {
+    expect(yearFromDateRange('01/01/24', '31/12/24')).toBe(2024)
+    expect(yearFromDateRange('01/01/26', '15/06/26')).toBeNull()
+    expect(yearFromDateRange('01/01/24', '31/12/25')).toBeNull()
+    expect(yearFromDateRange(null, null)).toBeNull()
   })
 })
 

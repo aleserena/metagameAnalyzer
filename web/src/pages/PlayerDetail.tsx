@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { getPlayerDetail, getPlayerDetailById, getPlayerAnalysisById, getPlayerAnalysisByName, getSimilarPlayers, addPlayerAlias, getPlayerAliases, putPlayerEmail, sendPlayerMissingDeckLinks, getPlayerHeadToHead, getPlayerHeadToHeadDetail } from '../api'
@@ -7,11 +7,12 @@ import type { H2HSummary, H2HDetail } from '../types'
 import { useAuth } from '../contexts/AuthContext'
 import { useEventMetadata } from '../hooks/useEventMetadata'
 import { useFetch } from '../hooks/useFetch'
+import DateRangePresets from '../components/DateRangePresets'
 import Modal from '../components/Modal'
 import PageError from '../components/PageError'
 import PageSkeleton from '../components/PageSkeleton'
 import PlayerAnalysisCharts from '../components/player/PlayerAnalysisCharts'
-import { getDateRangeFromPreset, reportError } from '../utils'
+import { getDateRangeFromPreset, reportError, yearFromDateRange, yearsFromDates } from '../utils'
 import type { DatePreset } from '../utils'
 
 type RivalSortKey = 'opponent_player' | 'wins' | 'losses' | 'draws' | 'win_pct' | 'matches'
@@ -20,7 +21,8 @@ export default function PlayerDetail() {
   const { playerId: playerIdParam } = useParams<{ playerId: string }>()
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { maxDate, lastEventDate, error: eventMetadataError } = useEventMetadata()
+  const { events, maxDate, lastEventDate, error: eventMetadataError } = useEventMetadata()
+  const years = useMemo(() => yearsFromDates(events.map((e) => e.date)), [events])
   const [dateFrom, setDateFrom] = useState<string | null>(null)
   const [dateTo, setDateTo] = useState<string | null>(null)
   const id = playerIdParam != null ? parseInt(playerIdParam, 10) : NaN
@@ -164,28 +166,7 @@ export default function PlayerDetail() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
         <h1 className="page-title" style={{ margin: 0 }}>{data.player}</h1>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-          <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>Date range:</span>
-          <button type="button" className="btn" style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }} onClick={() => setPreset('all')}>
-            All time
-          </button>
-          <button type="button" className="btn" style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }} onClick={() => setPreset('thisYear')}>
-            This year
-          </button>
-          <button type="button" className="btn" style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }} onClick={() => setPreset('6months')}>
-            6 months
-          </button>
-          <button type="button" className="btn" style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }} onClick={() => setPreset('2months')}>
-            2 months
-          </button>
-          <button type="button" className="btn" style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }} onClick={() => setPreset('month')}>
-            Last month
-          </button>
-          <button type="button" className="btn" style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }} onClick={() => setPreset('2weeks')}>
-            Last 2 weeks
-          </button>
-          <button type="button" className="btn" style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }} onClick={() => setPreset('lastEvent')}>
-            Last event
-          </button>
+          <DateRangePresets onSelect={setPreset} years={years} selectedYear={yearFromDateRange(dateFrom, dateTo)} />
         </div>
       </div>
 
