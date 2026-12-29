@@ -1,18 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { getDeck, getMetagame, getDeckAnalysis, getDateRange, getSimilarDecks, deleteDeck, getCardLookup, createEventUploadLinks, getBudgetAlternatives } from '../api'
+import { getDeck, getMetagame, getDeckAnalysis, getSimilarDecks, deleteDeck, getCardLookup, createEventUploadLinks, getBudgetAlternatives } from '../api'
 import { useAuth } from '../contexts/AuthContext'
+import { useEventMetadata } from '../hooks/useEventMetadata'
 import type { Deck, MetagameReport, SimilarDeck } from '../types'
 import type { DeckAnalysis, CardLookupResult, BudgetAlternativesResponse } from '../api'
 import CardGrid from '../components/CardGrid'
 import CardHover from '../components/CardHover'
+import DateRangePresets from '../components/DateRangePresets'
 import ManaSymbols from '../components/ManaSymbols'
 import CardListSection, { getGroupedData, type GroupMode, type SortMode, type Currency } from '../components/deck/CardListSection'
 import DeckEditSection from '../components/deck/DeckEditSection'
 import DeckAnalysisCharts from '../components/deck/DeckAnalysisCharts'
 import { WUBRG_ORDER } from '../lib/deckUtils'
-import { getDateRangeFromPreset, reportError } from '../utils'
+import { getDateRangeFromPreset, reportError, yearFromDateRange, yearsFromDates } from '../utils'
 import type { DatePreset } from '../utils'
 
 type ViewMode = 'list' | 'scryfall'
@@ -45,8 +47,8 @@ export default function DeckDetail() {
   const [analysis, setAnalysis] = useState<DeckAnalysis | null>(null)
   const [metagameDateFrom, setMetagameDateFrom] = useState<string | null>(null)
   const [metagameDateTo, setMetagameDateTo] = useState<string | null>(null)
-  const [maxDate, setMaxDate] = useState<string | null>(null)
-  const [lastEventDate, setLastEventDate] = useState<string | null>(null)
+  const { events, maxDate, lastEventDate } = useEventMetadata()
+  const years = useMemo(() => yearsFromDates(events.map((e) => e.date)), [events])
   const [similarDecks, setSimilarDecks] = useState<SimilarDeck[]>([])
   const [similarDecksSameEventOnly, setSimilarDecksSameEventOnly] = useState(true)
   const [compareSelectedIds, setCompareSelectedIds] = useState<Set<number>>(new Set())
@@ -140,13 +142,6 @@ export default function DeckDetail() {
       })
       .finally(() => setLoading(false))
   }, [deckId])
-
-  useEffect(() => {
-    getDateRange().then((r) => {
-      setMaxDate(r.max_date)
-      setLastEventDate(r.last_event_date)
-    })
-  }, [])
 
   useEffect(() => {
     if (!deckId || !showVsMetagame) return
@@ -608,16 +603,12 @@ export default function DeckDetail() {
                 setMetagameDateTo(dateTo)
               }
               return (
-                <>
-                  <span style={{ color: 'var(--text-muted)', fontSize: '0.875rem' }}>Date range:</span>
-                  <button type="button" className="btn" style={{ padding: '0.2rem 0.4rem', fontSize: '0.8rem' }} onClick={() => applyPreset('all')}>All time</button>
-                  <button type="button" className="btn" style={{ padding: '0.2rem 0.4rem', fontSize: '0.8rem' }} onClick={() => applyPreset('thisYear')}>This year</button>
-                  <button type="button" className="btn" style={{ padding: '0.2rem 0.4rem', fontSize: '0.8rem' }} onClick={() => applyPreset('6months')}>6 months</button>
-                  <button type="button" className="btn" style={{ padding: '0.2rem 0.4rem', fontSize: '0.8rem' }} onClick={() => applyPreset('2months')}>2 months</button>
-                  <button type="button" className="btn" style={{ padding: '0.2rem 0.4rem', fontSize: '0.8rem' }} onClick={() => applyPreset('month')}>Last month</button>
-                  <button type="button" className="btn" style={{ padding: '0.2rem 0.4rem', fontSize: '0.8rem' }} onClick={() => applyPreset('2weeks')}>Last 2 weeks</button>
-                  <button type="button" className="btn" style={{ padding: '0.2rem 0.4rem', fontSize: '0.8rem' }} onClick={() => applyPreset('lastEvent')}>Last event</button>
-                </>
+                <DateRangePresets
+                  onSelect={applyPreset}
+                  years={years}
+                  selectedYear={yearFromDateRange(metagameDateFrom, metagameDateTo)}
+                  compact
+                />
               )
             })()}
           </div>

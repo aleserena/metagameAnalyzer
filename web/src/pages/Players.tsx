@@ -1,18 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { getPlayers } from '../api'
 import { useEventMetadata } from '../hooks/useEventMetadata'
 import type { PlayerStats } from '../types'
+import DateRangePresets from '../components/DateRangePresets'
 import Skeleton from '../components/Skeleton'
 import { useFetch } from '../hooks/useFetch'
-import { getDateRangeFromPreset, normalizeSearchForFilter, reportError } from '../utils'
+import { getDateRangeFromPreset, normalizeSearchForFilter, reportError, yearFromDateRange, yearsFromDates } from '../utils'
 import type { DatePreset } from '../utils'
 
 type SortKey = 'player' | 'wins' | 'top2' | 'top4' | 'top8' | 'points' | 'deck_count' | 'match_win_pct'
 
 export default function Players() {
-  const { maxDate, lastEventDate, error: eventMetadataError } = useEventMetadata()
+  const { events, maxDate, lastEventDate, error: eventMetadataError } = useEventMetadata()
+  const years = useMemo(() => yearsFromDates(events.map((e) => e.date)), [events])
   const [sortBy, setSortBy] = useState<SortKey>('wins')
   const [sortDesc, setSortDesc] = useState(true)
   const [dateFrom, setDateFrom] = useState<string | null>(null)
@@ -130,15 +132,8 @@ export default function Players() {
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
           <h1 className="page-title" style={{ margin: 0 }}>Player Leaderboard</h1>
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>Date range:</span>
-            <button type="button" className="btn" style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }} onClick={() => setPreset('all')}>All time</button>
-            <button type="button" className="btn" style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }} onClick={() => setPreset('thisYear')}>This year</button>
-            <button type="button" className="btn" style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }} onClick={() => setPreset('6months')}>6 months</button>
-            <button type="button" className="btn" style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }} onClick={() => setPreset('2months')}>2 months</button>
-            <button type="button" className="btn" style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }} onClick={() => setPreset('month')}>Last month</button>
-            <button type="button" className="btn" style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }} onClick={() => setPreset('2weeks')}>Last 2 weeks</button>
-            <button type="button" className="btn" style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }} onClick={() => setPreset('lastEvent')}>Last event</button>
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <DateRangePresets onSelect={setPreset} years={years} selectedYear={yearFromDateRange(dateFrom, dateTo)} />
           </div>
         </div>
         <div className="chart-container" style={{ textAlign: 'center', padding: '3rem 2rem' }}>
@@ -169,29 +164,8 @@ export default function Players() {
               aria-label="Filter by player name"
             />
           </div>
-          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>Date range:</span>
-            <button type="button" className="btn" style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }} onClick={() => setPreset('all')}>
-              All time
-            </button>
-          <button type="button" className="btn" style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }} onClick={() => setPreset('thisYear')}>
-            This year
-          </button>
-          <button type="button" className="btn" style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }} onClick={() => setPreset('6months')}>
-            6 months
-          </button>
-          <button type="button" className="btn" style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }} onClick={() => setPreset('2months')}>
-            2 months
-          </button>
-          <button type="button" className="btn" style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }} onClick={() => setPreset('month')}>
-            Last month
-          </button>
-          <button type="button" className="btn" style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }} onClick={() => setPreset('2weeks')}>
-            Last 2 weeks
-          </button>
-          <button type="button" className="btn" style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }} onClick={() => setPreset('lastEvent')}>
-            Last event
-          </button>
+          <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <DateRangePresets onSelect={setPreset} years={years} selectedYear={yearFromDateRange(dateFrom, dateTo)} />
           </div>
         </div>
       </div>

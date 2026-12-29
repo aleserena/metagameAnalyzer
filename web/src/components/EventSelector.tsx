@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Event } from '../types'
-import { dateInRange, dateSortKey, getDateRangeFromPreset } from '../utils'
+import { dateInRange, dateSortKey, getDateRangeFromPreset, yearsFromDates } from '../utils'
 import type { DatePreset } from '../utils'
+import DateRangePresets from './DateRangePresets'
 
 export interface EventSelectorProps {
   events: Event[]
@@ -69,6 +70,22 @@ export default function EventSelector({
     onChange(ids)
   }
 
+  const years = useMemo(() => yearsFromDates(events.map((e) => e.date)), [events])
+
+  /** The year whose events are exactly the ones selected, so the dropdown never shows a stale year */
+  const selectedYear = useMemo(() => {
+    if (selectedIds.length === 0) return null
+    const selected = new Set(selectedIds.map(String)) // ids read from the URL are text
+    return (
+      years.find((year) => {
+        const { dateFrom, dateTo } = getDateRangeFromPreset(maxDate, lastEventDate, `year:${year}`)
+        if (!dateFrom) return false
+        const ids = events.filter((e) => dateInRange(e.date, dateFrom, dateTo)).map((e) => String(e.event_id))
+        return ids.length === selected.size && ids.every((id) => selected.has(id))
+      }) ?? null
+    )
+  }, [events, lastEventDate, maxDate, selectedIds, years])
+
   const toggleEvent = (id: number | string) => {
     const next = new Set(selectedIds)
     if (next.has(id)) next.delete(id)
@@ -81,63 +98,7 @@ export default function EventSelector({
       <label>Events</label>
       {showDatePresets && (
         <div className="event-selector-date-presets" style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <span style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>Date range:</span>
-          <button
-            type="button"
-            className="btn"
-            style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }}
-            onClick={() => setPreset('all')}
-          >
-            All time
-          </button>
-          <button
-            type="button"
-            className="btn"
-            style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }}
-            onClick={() => setPreset('thisYear')}
-          >
-            This year
-          </button>
-          <button
-            type="button"
-            className="btn"
-            style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }}
-            onClick={() => setPreset('6months')}
-          >
-            6 months
-          </button>
-          <button
-            type="button"
-            className="btn"
-            style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }}
-            onClick={() => setPreset('2months')}
-          >
-            2 months
-          </button>
-          <button
-            type="button"
-            className="btn"
-            style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }}
-            onClick={() => setPreset('month')}
-          >
-            Last month
-          </button>
-          <button
-            type="button"
-            className="btn"
-            style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }}
-            onClick={() => setPreset('2weeks')}
-          >
-            Last 2 weeks
-          </button>
-          <button
-            type="button"
-            className="btn"
-            style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }}
-            onClick={() => setPreset('lastEvent')}
-          >
-            Last event
-          </button>
+          <DateRangePresets onSelect={setPreset} years={years} selectedYear={selectedYear} />
         </div>
       )}
       <div style={{ position: 'relative' }}>
